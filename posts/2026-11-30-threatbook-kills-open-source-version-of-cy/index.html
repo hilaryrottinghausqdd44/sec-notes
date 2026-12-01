@@ -1,126 +1,325 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>7400 Star 开源 AI 渗透平台被紧急下架：当攻击者用上 Agentic 框架，蓝军怎么防？ · SecNotes</title>
+  <title>7400 Star 开源 AI 渗透平台被紧急下架：当攻击者用上 Agentic 框架，蓝军怎么防？ | SecNotes</title>
+  <script>
+(function() {
+  const saved = localStorage.getItem('pref-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
   <style>:root {
-  --bg: #0b0f17;
-  --surface: #111827;
-  --surface-hover: #172033;
-  --border: #1f2937;
-  --text: #e5e7eb;
-  --muted: #9ca3af;
-  --accent: #38bdf8;
-  --accent-dim: rgba(56, 189, 248, 0.12);
-  --danger: #f87171;
-  --danger-dim: rgba(248, 113, 113, 0.12);
+  --gap: 24px;
+  --content-gap: 20px;
+  --nav-width: 1024px;
+  --main-width: 720px;
+  --header-height: 60px;
+  --footer-height: 60px;
+  --radius: 8px;
+  --theme: rgb(255, 255, 255);
+  --entry: rgb(255, 255, 255);
+  --primary: rgb(30, 30, 30);
+  --secondary: rgb(108, 108, 108);
+  --tertiary: rgb(214, 214, 214);
+  --content: rgb(31, 31, 31);
+  --code-block-bg: rgb(28, 29, 33);
+  --code-bg: rgb(245, 245, 245);
+  --border: rgb(238, 238, 238);
+  color-scheme: light;
 }
-* { box-sizing: border-box; }
-html, body {
-  margin: 0; padding: 0;
-  background: var(--bg); color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  line-height: 1.75;
-  -webkit-font-smoothing: antialiased;
+:root[data-theme="dark"] {
+  --theme: rgb(29, 30, 32);
+  --entry: rgb(46, 46, 51);
+  --primary: rgb(218, 218, 219);
+  --secondary: rgb(155, 156, 157);
+  --tertiary: rgb(65, 66, 68);
+  --content: rgb(196, 196, 197);
+  --code-block-bg: rgb(46, 46, 51);
+  --code-bg: rgb(55, 56, 62);
+  --border: rgb(51, 51, 51);
+  color-scheme: dark;
 }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.container { max-width: 820px; margin: 0 auto; padding: 0 20px; }
-header {
-  border-bottom: 1px solid var(--border);
-  padding: 20px 0;
-  margin-bottom: 36px;
-  background: rgba(11, 15, 23, 0.9);
-  position: sticky; top: 0; backdrop-filter: blur(10px); z-index: 20;
+*, ::after, ::before { box-sizing: border-box; }
+html { overflow-y: scroll; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  word-break: break-word;
+  background: var(--theme);
+  color: var(--primary);
 }
-.nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.brand { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
-.brand span { color: var(--accent); }
-.nav-links { display: flex; gap: 14px; align-items: center; font-size: 0.92rem; }
-.lang-btn {
-  padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px;
-  color: var(--text); background: var(--surface); font-size: 0.85rem;
+body.list { background: var(--code-bg); }
+[data-theme="dark"] body.list { background: var(--theme); }
+a { color: var(--primary); text-decoration: none; }
+button { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; }
+
+/* Header */
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  max-width: calc(var(--nav-width) + var(--gap) * 2);
+  margin: auto;
+  min-height: var(--header-height);
+  padding: 0 var(--gap);
+  gap: 12px;
 }
-.lang-btn:hover { border-color: var(--accent); text-decoration: none; }
-.hero { margin-bottom: 32px; }
-.hero h1 { font-size: 1.8rem; margin: 0 0 8px 0; color: #fff; }
-.hero p { margin: 0; color: var(--muted); font-size: 1rem; }
-.card {
-  display: block; padding: 22px 24px; margin-bottom: 18px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-  transition: border-color 0.15s, background 0.15s;
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo a.brand { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.logo-switches { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary); }
+.theme-toggle {
+  display: inline-flex; align-items: center; padding: 4px; color: var(--primary);
 }
-.card:hover { border-color: var(--accent); background: var(--surface-hover); text-decoration: none; }
-.card-title { font-size: 1.2rem; font-weight: 600; color: #fff; margin: 0 0 10px 0; line-height: 1.45; }
-.card-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.84rem; color: var(--muted); margin-bottom: 10px; }
-.card-excerpt { color: #cbd5e1; font-size: 0.94rem; margin: 0; }
-.badge {
-  display: inline-block; padding: 2px 8px; border-radius: 999px;
-  font-size: 0.78rem; font-weight: 500;
-  background: var(--accent-dim); color: var(--accent);
+[data-theme="dark"] .icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+.nav-sep { color: var(--tertiary); user-select: none; }
+.menu {
+  display: flex; align-items: center; gap: 20px;
+  list-style: none; margin: 0; padding: 0; font-size: 15px;
 }
-.badge-cve { background: var(--danger-dim); color: var(--danger); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-article { padding-bottom: 48px; }
-article h1 { font-size: 1.85rem; line-height: 1.35; color: #fff; margin: 0 0 14px 0; }
-article h2 { font-size: 1.35rem; color: #fff; margin: 32px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-article h3 { font-size: 1.1rem; color: #f3f4f6; margin: 24px 0 8px 0; }
-article p { margin: 14px 0; color: #d1d5db; }
-article ul, article ol { padding-left: 22px; color: #d1d5db; }
-article li { margin: 6px 0; }
-article blockquote {
-  margin: 18px 0; padding: 12px 16px;
-  border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 8px 8px 0;
-  color: #cbd5e1;
+.menu a { color: var(--primary); }
+.menu a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Main container */
+.main {
+  position: relative;
+  min-height: calc(100vh - var(--header-height) - var(--footer-height));
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: auto;
+  padding: var(--gap);
 }
-article code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.88em; background: #1e293b; color: #e2e8f0;
-  padding: 2px 6px; border-radius: 4px;
+
+/* Home intro */
+.home-info {
+  margin: 12px 0 36px 0;
 }
-article pre {
-  background: #0d1117; border: 1px solid var(--border); border-radius: 10px;
-  padding: 16px; overflow-x: auto; position: relative;
+.home-info h1 {
+  font-size: 32px; line-height: 1.3; margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.02em;
 }
-article pre code { background: transparent; padding: 0; font-size: 0.88rem; line-height: 1.6; }
+.home-info p {
+  margin: 0; color: var(--secondary); font-size: 16px; line-height: 1.65;
+}
+
+/* Post entry cards (PaperMod list style) */
+.post-entry {
+  position: relative;
+  margin-bottom: var(--gap);
+  padding: var(--gap);
+  background: var(--entry);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.post-entry:hover {
+  transform: translateY(-1px);
+  border-color: var(--tertiary);
+}
+.entry-header h2 {
+  font-size: 21px; line-height: 1.38; margin: 0; font-weight: 600;
+}
+.entry-content {
+  margin: 10px 0 12px 0;
+  color: var(--secondary);
+  font-size: 14.5px;
+  line-height: 1.65;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.entry-footer {
+  color: var(--secondary);
+  font-size: 13px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.entry-link {
+  position: absolute; inset: 0; border-radius: var(--radius);
+}
+
+/* Single post */
+.breadcrumbs {
+  font-size: 13.5px; color: var(--secondary); margin-bottom: 10px;
+}
+.breadcrumbs a { color: var(--secondary); }
+.breadcrumbs a:hover { color: var(--primary); }
+.post-header { margin: 8px 0 24px 0; }
+.post-title {
+  font-size: 32px; line-height: 1.3; margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.02em;
+}
+.post-meta {
+  color: var(--secondary); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+
+/* Table of Contents */
+.toc {
+  margin: 0 0 28px 0;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+}
+.toc summary {
+  cursor: pointer; font-weight: 600; font-size: 14px; color: var(--primary);
+}
+.toc ul {
+  margin: 10px 0 4px 0; padding-left: 18px; font-size: 14px; color: var(--secondary);
+}
+.toc li { margin: 4px 0; }
+.toc a { color: var(--secondary); }
+.toc a:hover { color: var(--primary); text-decoration: underline; }
+
+/* Post body typography */
+.post-content { color: var(--content); font-size: 16px; line-height: 1.8; }
+.post-content h2 {
+  font-size: 22px; margin: 36px 0 14px 0; line-height: 1.35; font-weight: 600;
+}
+.post-content h3 {
+  font-size: 18px; margin: 26px 0 10px 0; line-height: 1.4; font-weight: 600;
+}
+.post-content p { margin: 0 0 18px 0; }
+.post-content a {
+  box-shadow: 0 1px 0 var(--primary);
+}
+.post-content ul, .post-content ol {
+  margin: 0 0 18px 0; padding-left: 22px;
+}
+.post-content li { margin-bottom: 6px; }
+.post-content hr {
+  border: 0; height: 1px; background: var(--border); margin: 30px 0;
+}
+.post-content blockquote {
+  margin: 20px 0; padding: 2px 16px;
+  border-left: 3px solid var(--primary);
+  color: var(--secondary);
+}
+.post-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.code-wrap { position: relative; margin: 18px 0; }
+.post-content pre {
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--code-block-bg);
+  color: #e6edf3;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.post-content pre code {
+  background: transparent; padding: 0; color: inherit; font-size: inherit;
+}
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  padding: 3px 9px; font-size: 12px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.code-wrap:hover .copy-btn, .copy-btn:focus { opacity: 1; }
+.copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
 .mermaid {
-  background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
-  padding: 16px; margin: 20px 0; text-align: center; overflow-x: auto;
+  margin: 24px 0; padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--theme);
+  text-align: center;
+  overflow-x: auto;
 }
-.post-header { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
-.back-link { display: inline-block; margin-bottom: 16px; font-size: 0.9rem; color: var(--muted); }
-.back-link:hover { color: var(--accent); }
-footer {
-  border-top: 1px solid var(--border); padding: 28px 0; margin-top: 48px;
-  color: var(--muted); font-size: 0.85rem; text-align: center;
+
+/* Post tags footer */
+.post-tags {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border);
+}
+.tag-pill {
+  display: inline-block; padding: 3px 12px; font-size: 13px;
+  border-radius: var(--radius);
+  background: var(--code-bg); border: 1px solid var(--border);
+  color: var(--secondary);
+}
+
+/* Footer */
+.footer {
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: auto;
+  padding: 20px var(--gap) 32px;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 13px;
 }
 @media (max-width: 640px) {
-  article h1 { font-size: 1.45rem; }
-  .card { padding: 16px; }
+  .post-title { font-size: 25px; }
+  .home-info h1 { font-size: 26px; }
+  .entry-header h2 { font-size: 19px; }
 }</style>
 </head>
-<body>
+<body class="single">
   <header>
-    <div class="container nav">
-      <a class="brand" href="../../">Sec<span>Notes</span></a>
-      <div class="nav-links">
-        <a href="../../feed.xml">RSS</a>
-        <a class="lang-btn" href="../../en/posts/2026-11-30-threatbook-kills-open-source-version-of-cy/">English</a>
+    <nav class="header-nav">
+      <div class="logo">
+        <a class="brand" href="../../">SecNotes</a>
+        <div class="logo-switches">
+          <button id="theme-toggle" class="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          </button>
+          <span class="nav-sep">|</span>
+          <a href="../../en/posts/2026-11-30-threatbook-kills-open-source-version-of-cy/">EN</a>
+        </div>
       </div>
+      <ul class="menu">
+        <li><a href="../../">文章</a></li>
+        <li><a href="../../feed.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    
+<article class="post-single">
+  <div class="breadcrumbs"><a href="../../">首页</a> » 正文</div>
+  <header class="post-header">
+    <h1 class="post-title">7400 Star 开源 AI 渗透平台被紧急下架：当攻击者用上 Agentic 框架，蓝军怎么防？</h1>
+    <div class="post-meta">
+      <span>2026-11-30</span>
+      <span>·</span>
+      <span>预计阅读 4 分钟</span>
     </div>
   </header>
-  <main class="container">
-    
-<a class="back-link" href="../../">← 返回文章列表</a>
-<article>
-  <div class="post-header">
-    <h1>7400 Star 开源 AI 渗透平台被紧急下架：当攻击者用上 Agentic 框架，蓝军怎么防？</h1>
-    <div class="card-meta"><span>2026-11-30</span> <span class="badge badge-cve">CVE-2023-38646</span> <span class="badge badge-cve">CVE-2017-9841</span> <span class="badge badge-cve">CVE-2023-20198</span> <span class="badge">AI安全</span> <span class="badge">应急响应</span> <span class="badge">蓝军防御</span> <span class="badge">云安全</span></div>
-  </div>
-  <p>11 月 30 日，微步在线（ThreatBook）宣布永久下架旗下开源 AI 渗透测试平台 <strong>CyberStrikeAI</strong>（GitHub 下架前已有 7,400+ Star、1,300+ Fork），原因是该工具在公开后被大量黑客组织武器化，用于大规模自动化入侵。此前不久，另一款高频开源 AI 攻击框架 <strong>ARTEX</strong> 也已闭源停更。</p>
+  <details class="toc"><summary>目录</summary><div class="toc">
+<ul>
+<li><a href="#aof">一、AOF 在野规模有多大？</a></li>
+<li><a href="#ai">二、一起典型云上攻击链：连 AI 编程助手的历史记录都被翻了底朝天</a></li>
+<li><a href="#aof_1">三、蓝军怎么防？抓住现阶段 AOF 的两个软肋</a><ul>
+<li><a href="#1-agent">1. 用“行为噪音 + 广度”抓自动化 Agent 扫描</a></li>
+<li><a href="#2">2. 落地低成本蜜罐与“影子诱饵”</a></li>
+<li><a href="#3-cicd-k8s">3. 把 CI/CD 与 K8s 特权操作盯死</a></li>
+<li><a href="#4-ai">4. 清查并管控 AI 编程工具的本地会话日志</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+  <div class="post-content">
+    <p>11 月 30 日，微步在线（ThreatBook）宣布永久下架旗下开源 AI 渗透测试平台 <strong>CyberStrikeAI</strong>（GitHub 下架前已有 7,400+ Star、1,300+ Fork），原因是该工具在公开后被大量黑客组织武器化，用于大规模自动化入侵。此前不久，另一款高频开源 AI 攻击框架 <strong>ARTEX</strong> 也已闭源停更。</p>
 <p>项目下架本身不是终点——GitHub 上依然留存着上千个独立 Fork，而且攻击者已经把这类 <strong>Agentic Offensive Frameworks（AOF，智能体攻击框架）</strong> 跑进了真实生产环境的攻击链。</p>
 <hr />
-<h2>一、AOF 在野规模有多大？</h2>
+<h2 id="aof">一、AOF 在野规模有多大？</h2>
 <p>综合 Infrawatch 与 Shadowserver 截至 2026 年 11 月底的监测数据：</p>
 <ul>
 <li><strong>活跃基础设施</strong>：全球公网暴露的 AOF 实例在 11 月底维持在 <strong>3,800 ~ 4,200 台</strong> 之间；Infrawatch 在 128 起 AI 辅助入侵事件与 8,105 台运行 AOF 的主机中，追踪到了超过 130 个 ARTEX 变种。</li>
@@ -128,7 +327,7 @@ footer {
 <li><strong>攻击手法变化</strong>：卡巴斯基在拆解 CyberStrikeAI 实战案例时点出了最本质的变化——<strong>决策分层</strong>。攻击者不再手敲每一条命令，而是只给模型下达高层目标（例如“横向接管域控”），由大模型根据主机回显实时决定下一步跑什么命令、怎么串联低危配置错误，再交给植入物执行。</li>
 </ul>
 <hr />
-<h2>二、一起典型云上攻击链：连 AI 编程助手的历史记录都被翻了底朝天</h2>
+<h2 id="ai">二、一起典型云上攻击链：连 AI 编程助手的历史记录都被翻了底朝天</h2>
 <p>Wiz 近期披露了一起以 CyberStrikeAI 为中枢（C2 与编排层）的真实云上入侵，攻击链很值得蓝军拆解：</p>
 <div class="mermaid">
 flowchart LR
@@ -146,37 +345,63 @@ flowchart LR
 <li><strong>全新的凭证金矿——AI 编程助手历史记录</strong>：攻击者专门去翻了宿主机上 <strong>AI 编程助手的会话历史</strong>，从中捞出了生产环境的 SSO 凭据。很多研发习惯直接把报错日志、<code>.env</code> 片段甚至临时 Token 粘进 AI 编程工具里排查问题，这些本地会话日志几乎没人纳入 DLP 或凭证轮换范围。</li>
 </ol>
 <hr />
-<h2>三、蓝军怎么防？抓住现阶段 AOF 的两个软肋</h2>
+<h2 id="aof_1">三、蓝军怎么防？抓住现阶段 AOF 的两个软肋</h2>
 <p>英国 NCSC 与云安全联盟（CSA）上周发布的评估都指向同一个判断：<strong>现阶段的 AI 攻击框架用“隐蔽性”换“速度”，噪音极大，反而比老练的人工红队更容易被抓到。</strong></p>
 <p>结合这个特征，防御侧可以立刻落地四件事：</p>
-<h3>1. 用“行为噪音 + 广度”抓自动化 Agent 扫描</h3>
+<h3 id="1-agent">1. 用“行为噪音 + 广度”抓自动化 Agent 扫描</h3>
 <p>AOF 的典型特征是并发高、覆盖广，而且几乎会去触碰发现的每一个端点。
 - 在 WAF / 网关层针对单源短时间内混合探测多款历史 Nday（如同时出现 Metabase、GeoServer、PHPUnit 特征）或高频触发 404/403 的行为，配置自动限速与人机校验（Bot Challenge）。
 - 重点审计非人类交互节奏的 API 调用，尤其是账号注册、登录枚举与元数据接口。</p>
-<h3>2. 落地低成本蜜罐与“影子诱饵”</h3>
+<h3 id="2">2. 落地低成本蜜罐与“影子诱饵”</h3>
 <p>CSA 援引的一组实测数据很说明问题：在测试环境中，将 ARTEX 的流量引导至隔离的影子副本（Shadow Copy）后，真实环境的被攻陷率从 <strong>50% 直接降到了 0%</strong>——因为 Agent 无法分辨真假，会一头扎进诱饵环境里把利用链跑完。
 - 在内网和公网边缘布设高保真 Honeytoken（如伪造的 AWS IAM Key、假 <code>.env</code> 文件、无业务引用的管理后台路径），<strong>一经触碰直接触发高优告警</strong>。</p>
-<h3>3. 把 CI/CD 与 K8s 特权操作盯死</h3>
+<h3 id="3-cicd-k8s">3. 把 CI/CD 与 K8s 特权操作盯死</h3>
 <p>针对 Wiz 披露的云上链路，补齐三条硬规则：
 - 监控 Kubernetes 审计日志中异常来源创建的 <code>privileged: true</code> 特权 Pod，以及对宿主机 <code>kubelet</code> 配置文件的读取行为。
 - 收缩 Terraform Runner、Jenkins Controller 的网络出口权限与 IAM 最小权限，杜绝 Runner 凭证长期静态存放。</p>
-<h3>4. 清查并管控 AI 编程工具的本地会话日志</h3>
+<h3 id="4-ai">4. 清查并管控 AI 编程工具的本地会话日志</h3>
 <p>把研发终端和跳板机上主流 AI 编程助手（IDE 插件、CLI Agent）的本地历史记录目录纳入安全基线：
 - 禁止在 Prompt 中粘贴生产级 AK/SK、SSO Cookie、数据库连接串。
 - 在终端 DLP 或定期巡检脚本中增加对本地 Agent 会话缓存的敏感凭据扫描；一旦发生主机失陷，应急响应清单里必须加上 <strong>“排查并吊销 AI 工具会话中曾出现过的凭证”</strong> 这一项。</p>
+  </div>
+  <div class="post-tags"><span class="tag-pill">CVE-2023-38646</span><span class="tag-pill">CVE-2017-9841</span><span class="tag-pill">CVE-2023-20198</span><span class="tag-pill">AI安全</span><span class="tag-pill">应急响应</span><span class="tag-pill">蓝军防御</span><span class="tag-pill">云安全</span></div>
 </article>
 
   </main>
-  <footer>
-    <div class="container">SecNotes · Built for Security Practitioners · 2026</div>
+  <footer class="footer">
+    <span>© 2026 SecNotes</span>
   </footer>
+  <script>
+document.getElementById('theme-toggle')?.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('pref-theme', next);
+});
+document.querySelectorAll('.post-content pre').forEach((pre) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'code-wrap';
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'Copy';
+  btn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(pre.innerText);
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+  wrap.appendChild(btn);
+});
+</script>
   
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  mermaid.initialize({ startOnLoad: true, theme: isDark ? 'dark' : 'neutral' });
 </script>
 
 </body>
