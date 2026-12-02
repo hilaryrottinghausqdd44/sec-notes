@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RabbitMQ OAuth2 Token Endpoint Proxy Auth Bypass (CVSS 9.8): Unauthenticated Admin Takeover &amp; Triage Guide | SecNotes</title>
+  <script>
+(function() {
+  const saved = localStorage.getItem('pref-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+  <style>:root {
+  --gap: 24px;
+  --content-gap: 20px;
+  --nav-width: 1024px;
+  --main-width: 720px;
+  --header-height: 60px;
+  --footer-height: 60px;
+  --radius: 8px;
+  --theme: rgb(255, 255, 255);
+  --entry: rgb(255, 255, 255);
+  --primary: rgb(30, 30, 30);
+  --secondary: rgb(108, 108, 108);
+  --tertiary: rgb(214, 214, 214);
+  --content: rgb(31, 31, 31);
+  --code-block-bg: rgb(28, 29, 33);
+  --code-bg: rgb(245, 245, 245);
+  --border: rgb(238, 238, 238);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --theme: rgb(29, 30, 32);
+  --entry: rgb(46, 46, 51);
+  --primary: rgb(218, 218, 219);
+  --secondary: rgb(155, 156, 157);
+  --tertiary: rgb(65, 66, 68);
+  --content: rgb(196, 196, 197);
+  --code-block-bg: rgb(46, 46, 51);
+  --code-bg: rgb(55, 56, 62);
+  --border: rgb(51, 51, 51);
+  color-scheme: dark;
+}
+*, ::after, ::before { box-sizing: border-box; }
+html { overflow-y: scroll; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  word-break: break-word;
+  background: var(--theme);
+  color: var(--primary);
+}
+body.list { background: var(--code-bg); }
+[data-theme="dark"] body.list { background: var(--theme); }
+a { color: var(--primary); text-decoration: none; }
+button { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; }
+
+/* Header */
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  max-width: calc(var(--nav-width) + var(--gap) * 2);
+  margin: auto;
+  min-height: var(--header-height);
+  padding: 0 var(--gap);
+  gap: 12px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo a.brand { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.logo-switches { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary); }
+.theme-toggle {
+  display: inline-flex; align-items: center; padding: 4px; color: var(--primary);
+}
+[data-theme="dark"] .icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+.nav-sep { color: var(--tertiary); user-select: none; }
+.menu {
+  display: flex; align-items: center; gap: 20px;
+  list-style: none; margin: 0; padding: 0; font-size: 15px;
+}
+.menu a { color: var(--primary); }
+.menu a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Main container */
+.main {
+  position: relative;
+  min-height: calc(100vh - var(--header-height) - var(--footer-height));
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: auto;
+  padding: var(--gap);
+}
+
+/* Home intro */
+.home-info {
+  margin: 12px 0 36px 0;
+}
+.home-info h1 {
+  font-size: 32px; line-height: 1.3; margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.02em;
+}
+.home-info p {
+  margin: 0; color: var(--secondary); font-size: 16px; line-height: 1.65;
+}
+
+/* Post entry cards (PaperMod list style) */
+.post-entry {
+  position: relative;
+  margin-bottom: var(--gap);
+  padding: var(--gap);
+  background: var(--entry);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.post-entry:hover {
+  transform: translateY(-1px);
+  border-color: var(--tertiary);
+}
+.entry-header h2 {
+  font-size: 21px; line-height: 1.38; margin: 0; font-weight: 600;
+}
+.entry-content {
+  margin: 10px 0 12px 0;
+  color: var(--secondary);
+  font-size: 14.5px;
+  line-height: 1.65;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.entry-footer {
+  color: var(--secondary);
+  font-size: 13px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.entry-link {
+  position: absolute; inset: 0; border-radius: var(--radius);
+}
+
+/* Single post */
+.breadcrumbs {
+  font-size: 13.5px; color: var(--secondary); margin-bottom: 10px;
+}
+.breadcrumbs a { color: var(--secondary); }
+.breadcrumbs a:hover { color: var(--primary); }
+.post-header { margin: 8px 0 24px 0; }
+.post-title {
+  font-size: 32px; line-height: 1.3; margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.02em;
+}
+.post-meta {
+  color: var(--secondary); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+
+/* Table of Contents */
+.toc {
+  margin: 0 0 28px 0;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+}
+.toc summary {
+  cursor: pointer; font-weight: 600; font-size: 14px; color: var(--primary);
+}
+.toc ul {
+  margin: 10px 0 4px 0; padding-left: 18px; font-size: 14px; color: var(--secondary);
+}
+.toc li { margin: 4px 0; }
+.toc a { color: var(--secondary); }
+.toc a:hover { color: var(--primary); text-decoration: underline; }
+
+/* Post body typography */
+.post-content { color: var(--content); font-size: 16px; line-height: 1.8; }
+.post-content h2 {
+  font-size: 22px; margin: 36px 0 14px 0; line-height: 1.35; font-weight: 600;
+}
+.post-content h3 {
+  font-size: 18px; margin: 26px 0 10px 0; line-height: 1.4; font-weight: 600;
+}
+.post-content p { margin: 0 0 18px 0; }
+.post-content a {
+  box-shadow: 0 1px 0 var(--primary);
+}
+.post-content ul, .post-content ol {
+  margin: 0 0 18px 0; padding-left: 22px;
+}
+.post-content li { margin-bottom: 6px; }
+.post-content hr {
+  border: 0; height: 1px; background: var(--border); margin: 30px 0;
+}
+.post-content blockquote {
+  margin: 20px 0; padding: 2px 16px;
+  border-left: 3px solid var(--primary);
+  color: var(--secondary);
+}
+.post-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.code-wrap { position: relative; margin: 18px 0; }
+.post-content pre {
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--code-block-bg);
+  color: #e6edf3;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.post-content pre code {
+  background: transparent; padding: 0; color: inherit; font-size: inherit;
+}
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  padding: 3px 9px; font-size: 12px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.code-wrap:hover .copy-btn, .copy-btn:focus { opacity: 1; }
+.copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+.mermaid {
+  margin: 24px 0; padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--theme);
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* Post tags footer */
+.post-tags {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border);
+}
+.tag-pill {
+  display: inline-block; padding: 3px 12px; font-size: 13px;
+  border-radius: var(--radius);
+  background: var(--code-bg); border: 1px solid var(--border);
+  color: var(--secondary);
+}
+
+/* Footer */
+.footer {
+  max-width: calc(var(--main-width) + var(--gap) * 2);
+  margin: auto;
+  padding: 20px var(--gap) 32px;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .post-title { font-size: 25px; }
+  .home-info h1 { font-size: 26px; }
+  .entry-header h2 { font-size: 19px; }
+}</style>
+</head>
+<body class="single">
+  <header>
+    <nav class="header-nav">
+      <div class="logo">
+        <a class="brand" href="../../">SecNotes</a>
+        <div class="logo-switches">
+          <button id="theme-toggle" class="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          </button>
+          <span class="nav-sep">|</span>
+          <a href="../../../posts/2026-12-02-rabbitmq-oauth2/">中文</a>
+        </div>
+      </div>
+      <ul class="menu">
+        <li><a href="../../">Posts</a></li>
+        <li><a href="../../../feed.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    
+<article class="post-single">
+  <div class="breadcrumbs"><a href="../../">Home</a> » Post</div>
+  <header class="post-header">
+    <h1 class="post-title">RabbitMQ OAuth2 Token Endpoint Proxy Auth Bypass (CVSS 9.8): Unauthenticated Admin Takeover &amp; Triage Guide</h1>
+    <div class="post-meta">
+      <span>2026-12-02</span>
+      <span>·</span>
+      <span>3 min read</span>
+    </div>
+  </header>
+  <details class="toc"><summary>Table of Contents</summary><div class="toc">
+<ul>
+<li><a href="#root-cause-attack-path">Root Cause &amp; Attack Path</a></li>
+<li><a href="#blue-team-triage-detection">Blue-Team Triage &amp; Detection</a><ul>
+<li><a href="#1-fast-asset-config-audit">1. Fast Asset &amp; Config Audit</a></li>
+<li><a href="#2-log-network-hunting">2. Log &amp; Network Hunting</a></li>
+</ul>
+</li>
+<li><a href="#patching-immediate-workarounds">Patching &amp; Immediate Workarounds</a><ul>
+<li><a href="#1-permanent-fix">1. Permanent Fix</a></li>
+<li><a href="#2-temporary-mitigations-before-upgrade">2. Temporary Mitigations Before Upgrade</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+  <div class="post-content">
+    <p>RabbitMQ has patched a critical authentication bypass in its management plugin (<strong>GHSA-cfvg-5q96-8mhm</strong> / <strong>QVD-2026-118175</strong>, CVSS 3.1 <strong>9.8</strong>), with public PoC and technical details now circulating.</p>
+<p>On affected RabbitMQ 4.x deployments using OAuth2/OIDC SSO, an unauthenticated remote attacker can abuse the management plugin's token endpoint proxy to mint an administrator JWT directly from the Identity Provider (IdP)—using the broker's own confidential client secret.</p>
+<ul>
+<li><strong>Affected versions:</strong></li>
+<li><code>4.4.0 &lt;= rabbitmq-server &lt; 4.4.1</code></li>
+<li><code>4.3.3 &lt;= rabbitmq-server &lt; 4.3.8</code></li>
+<li><code>4.2.9 &lt;= rabbitmq-server &lt; 4.2.13</code></li>
+<li><strong>Fixed versions:</strong> <code>4.4.1</code>, <code>4.3.8</code>, <code>4.2.13</code> (and later)</li>
+<li><strong>Prerequisites:</strong> <code>rabbitmq_management</code> enabled (default <code>15672/TCP</code> reachable), <code>rabbitmq_auth_backend_oauth2</code> enabled with <code>management.oauth_client_secret</code> configured, and the IdP grants admin scopes to that confidential client.</li>
+<li><strong>Triage priority:</strong> <strong>P0</strong> for any instance with <code>15672/TCP</code> exposed to untrusted networks and OAuth2 enabled; <strong>P1 (within 24h)</strong> for all other RabbitMQ 4.x clusters.</li>
+</ul>
+<hr />
+<h2 id="root-cause-attack-path">Root Cause &amp; Attack Path</h2>
+<p>To support browser-based OAuth2/OIDC logins with a confidential client, RabbitMQ 4.x exposes a token proxy endpoint inside the management UI: <code>/js/oidc-oauth/token-endpoint/</code>.</p>
+<p>Because this proxy fails to restrict unauthenticated callers and grant types:</p>
+<ol>
+<li>An unauthenticated attacker sends a <code>POST</code> request to <code>/js/oidc-oauth/token-endpoint/</code> specifying <code>grant_type=client_credentials</code> (or <code>grant_type=password</code>) along with elevated admin scopes.</li>
+<li>The RabbitMQ broker automatically injects its locally configured <code>management.oauth_client_secret</code> and forwards the request to the upstream IdP.</li>
+<li>The IdP validates the confidential client secret and issues a legitimate admin-scoped JWT back through the proxy to the attacker.</li>
+<li>With a valid admin JWT, the attacker gains full control of the Management HTTP API—creating persistent admin users, reading or modifying all vhosts/queues/exchanges, and pivoting deeper into internal networks.</li>
+</ol>
+<div class="mermaid">
+sequenceDiagram
+    participant A as Unauthenticated Attacker
+    participant R as RabbitMQ Management Proxy&lt;br/&gt;(/js/oidc-oauth/token-endpoint/)
+    participant I as Upstream IdP (OAuth2/OIDC)
+
+    A-&gt;&gt;R: POST /js/oidc-oauth/token-endpoint/&lt;br/&gt;(grant_type=client_credentials + admin scope)
+    Note over R: Broker attaches its own&lt;br/&gt;management.oauth_client_secret
+    R-&gt;&gt;I: Token request as confidential client
+    I--&gt;&gt;R: Valid admin-scoped JWT issued
+    R--&gt;&gt;A: Proxy returns valid admin JWT
+    A-&gt;&gt;R: Full Management API takeover
+</div>
+<p><strong>Operational pitfall:</strong> Simply rotating <code>management.oauth_client_secret</code> does <strong>not</strong> remediate this flaw. The attacker never needs to know the secret—the broker will happily proxy the request using the newly rotated secret as well.</p>
+<hr />
+<h2 id="blue-team-triage-detection">Blue-Team Triage &amp; Detection</h2>
+<h3 id="1-fast-asset-config-audit">1. Fast Asset &amp; Config Audit</h3>
+<p>Run on RabbitMQ nodes or containers:</p>
+<pre><code class="language-bash"># Check exact RabbitMQ and Erlang/OTP versions
+rabbitmqctl status | grep -iE &quot;RabbitMQ version|Erlang/OTP&quot;
+
+# Verify whether both management and OAuth2 plugins are enabled
+rabbitmq-plugins list -e | grep -E &quot;rabbitmq_management|rabbitmq_auth_backend_oauth2&quot;
+
+# Check for confidential client secret configuration
+grep -rnE &quot;oauth_client_secret|oauth_enabled&quot; /etc/rabbitmq/ 2&gt;/dev/null
+</code></pre>
+<p>For Kubernetes fleets:</p>
+<pre><code class="language-bash">kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{&quot;\t&quot;}{.metadata.name}{&quot;\t&quot;}{range .spec.containers[*]}{.image}{&quot; &quot;}{end}{&quot;\n&quot;}{end}' | grep -i rabbitmq
+</code></pre>
+<h3 id="2-log-network-hunting">2. Log &amp; Network Hunting</h3>
+<p>Focus telemetry on <code>15672/TCP</code> reverse-proxy logs, WAF, and NDR:</p>
+<ul>
+<li><strong>Target URI:</strong> Unexpected or unauthenticated <code>POST</code> requests to <code>/js/oidc-oauth/token-endpoint/</code>.</li>
+<li><strong>High-signal payload indicators:</strong> <code>grant_type=client_credentials</code>, <code>grant_type=password</code>, or unusual administrative <code>scope</code> values.</li>
+<li><strong>Post-compromise checks:</strong> Audit RabbitMQ management logs for unauthorized user creation (<code>PUT /api/users/</code>), permission changes (<code>PUT /api/permissions/</code>), or unfamiliar consumers pulling from sensitive queues.</li>
+</ul>
+<hr />
+<h2 id="patching-immediate-workarounds">Patching &amp; Immediate Workarounds</h2>
+<h3 id="1-permanent-fix">1. Permanent Fix</h3>
+<p>Upgrade <code>rabbitmq-server</code> to <code>4.4.1</code>, <code>4.3.8</code>, or <code>4.2.13</code> (or newer).</p>
+<h3 id="2-temporary-mitigations-before-upgrade">2. Temporary Mitigations Before Upgrade</h3>
+<ol>
+<li><strong>Restrict <code>15672/TCP</code> exposure:</strong> Keep the management port off the public internet; enforce TLS plus VPN, bastion host, or strict source-IP allowlists.</li>
+<li><strong>Block at WAF / reverse proxy:</strong> Deny anonymous <code>POST</code> requests to <code>/js/oidc-oauth/token-endpoint/</code> (specifically blocking <code>grant_type=client_credentials</code> and <code>grant_type=password</code>):
+   <code>nginx
+   location ^~ /js/oidc-oauth/token-endpoint/ {
+       allow 10.0.0.0/8;
+       deny all;
+   }</code></li>
+<li><strong>Disable or strip confidential-client proxy:</strong> If OAuth2/SSO is not required for the management UI, disable <code>management.oauth_enabled</code>, or remove <code>management.oauth_client_secret</code> (the proxy will reject requests with <code>no_client_secret</code>, though confidential-client SSO logins will stop working until patched).</li>
+</ol>
+  </div>
+  <div class="post-tags"><span class="tag-pill">GHSA-cfvg-5q96-8mhm</span><span class="tag-pill">QVD-2026-118175</span><span class="tag-pill">漏洞研究</span><span class="tag-pill">RabbitMQ</span><span class="tag-pill">OAuth2</span><span class="tag-pill">认证绕过</span></div>
+</article>
+
+  </main>
+  <footer class="footer">
+    <span>© 2026 SecNotes</span>
+  </footer>
+  <script>
+document.getElementById('theme-toggle')?.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('pref-theme', next);
+});
+document.querySelectorAll('.post-content pre').forEach((pre) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'code-wrap';
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = 'Copy';
+  btn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(pre.innerText);
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+  wrap.appendChild(btn);
+});
+</script>
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  mermaid.initialize({ startOnLoad: true, theme: isDark ? 'dark' : 'neutral' });
+</script>
+
+</body>
+</html>
