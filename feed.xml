@@ -11,6 +11,12 @@
       <description>RabbitMQ 官方近期修复了一枚严重的身份认证绕过漏洞（GHSA-cfvg-5q96-8mhm / QVD-2026-118175，CVSS 3.1 评分 9.8），目前 PoC 与利用细节均已公开。</description>
     </item>
     <item>
+      <title>Django4Shell（CVE-2026-124827，CVSS 9.0）：GeoDjango 表单校验阶段的任意文件写入与 RCE 排查</title>
+      <link>https://hilaryrottinghausqdd44.github.io/sec-notes/posts/2026-12-02-cve-2026-124827/</link>
+      <guid>https://hilaryrottinghausqdd44.github.io/sec-notes/posts/2026-12-02-cve-2026-124827/</guid>
+      <description>Django 官方今天（12 月 2 日）发布了 6.1.4、6.0.11、5.2.20 三个安全更新，一口气修复了 7 个漏洞。其中最危险的是被称为 Django4Shell 的远程代码执行漏洞 CVE-2026-124827（CVSS 9.0）。</description>
+    </item>
+    <item>
       <title>7400 Star 开源 AI 渗透平台被紧急下架：当攻击者用上 Agentic 框架，蓝军怎么防？</title>
       <link>https://hilaryrottinghausqdd44.github.io/sec-notes/posts/2026-11-30-threatbook-kills-open-source-version-of-cy/</link>
       <guid>https://hilaryrottinghausqdd44.github.io/sec-notes/posts/2026-11-30-threatbook-kills-open-source-version-of-cy/</guid>
